@@ -67,7 +67,7 @@ classdef EventLibrary < handle
             %obj.id_hit_count=[];
         end
 
-        function [id, found] = find(obj, data)
+        function [id, found] = find(obj, data, type)
             %find Lookup a data structure in the given library.
             %   [id,found]=find(lib,data) Return the index of the data in
             %   the library. If the data does not exist in the library then
@@ -81,10 +81,17 @@ classdef EventLibrary < handle
             % matlab is extremely limited with regard to advanced containers
             % we therefore are forced to use hashed map and convert data to a
             % string
+            if nargin < 3
+                type = '';
+            end
             data_string = sprintf('%.6g ', data); % precision can be discussed
+            data_string = data_string(1:end-1);
+            if ~isempty(type) && type(1) ~= char(0)
+                data_string = [type '|' data_string];
+            end
             % try-catch code further below performs ~20% faster for MPRAGE and just a bit slower for TSE
-            % if obj.keymap.isKey(data_string(1:end-1))
-            %     id = obj.keymap(data_string(1:end-1));
+            % if obj.keymap.isKey(data_string)
+            %     id = obj.keymap(data_string);
             %     found = true;
             % else
             %     id = obj.next_free_id;
@@ -92,7 +99,7 @@ classdef EventLibrary < handle
             % end
             % containers.Map does not have a proper find/lookup function so we use direct
             % access and catch the possible error
-            id = obj.lookup_key(data_string(1:end-1),0);
+            id = obj.lookup_key(data_string,0);
             found = (id~=0);
             if ~found
                 id = obj.next_free_id;
@@ -113,10 +120,17 @@ classdef EventLibrary < handle
             % matlab is extremely limited with regard to advanced contasiners
             % we therefore are forced to use hashed map and convert data to a
             % string
+            if nargin < 3
+                type = '';
+            end
             data_string = sprintf('%.6g ', data); % precision can be discussed
+            data_string = data_string(1:end-1);
+            if ~isempty(type) && type(1) ~= char(0)
+                data_string = [type '|' data_string];
+            end
             % try-catch code further below performs ~20% faster for MPRAGE and just a bit slower for TSE
-            % if obj.keymap.isKey(data_string(1:end-1))
-            %     id = obj.keymap(data_string(1:end-1));
+            % if obj.keymap.isKey(data_string)
+            %     id = obj.keymap(data_string);
             %     found = true;
             %     %obj.id_hit_count(id)=obj.id_hit_count(id)+1;
             % else
@@ -129,13 +143,13 @@ classdef EventLibrary < handle
             %     if nargin>2
             %         obj.type(id) = type;
             %     end
-            %     obj.keymap(data_string(1:end-1)) = id;
+            %     obj.keymap(data_string) = id;
             %     %obj.id_hit_count(id)=0;
             %     obj.next_free_id=id+1; % update next_free_id
             % end
             % containers.Map does not have a proper find function so we use direct
             % access and catch the possible error
-            id = obj.lookup_key(data_string(1:end-1),0);
+            id = obj.lookup_key(data_string,0);
             found = (id~=0);
             if ~found
                 id = obj.next_free_id;
@@ -146,7 +160,7 @@ classdef EventLibrary < handle
                 if nargin>2
                     obj.type(id) = type;
                 end
-                obj.keymap(data_string(1:end-1)) = id;
+                obj.keymap(data_string) = id;
                 %obj.id_hit_count(id)=0;
                 obj.next_free_id=id+1; % update next_free_id
             end
@@ -172,8 +186,16 @@ classdef EventLibrary < handle
             % matlab is extremely limited with regard to advanced containers
             % we therefore are forced to use hashed map and convert data to a
             % string
-            data_string=sprintf('%.6g ', data);
-            obj.keymap(data_string(1:end-1)) = id;
+            effective_type = '';
+            if length(obj.type)>=id
+                effective_type = obj.type(id);
+            end
+            data_string = sprintf('%.6g ', data); % precision can be discussed
+            data_string = data_string(1:end-1);
+            if ~isempty(effective_type) && effective_type(1) ~= char(0)
+                data_string = [effective_type '|' data_string];
+            end
+            obj.keymap(data_string) = id;
             %obj.id_hit_count(id)=0;
             if id>=obj.next_free_id
                 obj.next_free_id=id+1; % update next_free_id
@@ -182,19 +204,31 @@ classdef EventLibrary < handle
 
         function update(obj, id, old_data, new_data, type)
             if length(obj.keys)>=id
-                data_string=sprintf('%.6g ', old_data); % see EventLibrary.insert()
+                old_type = '';
+                if length(obj.type)>=id
+                    old_type = obj.type(id);
+                end
+                data_string = sprintf('%.6g ', old_data); % see EventLibrary.insert()
+                data_string = data_string(1:end-1);
+                if ~isempty(old_type) && old_type(1) ~= char(0)
+                    data_string = [old_type '|' data_string];
+                end
                 % % this code eliminates the warning but is twice as slow as
                 % % a simpe 'remove'
-                % if obj.keymap.isKey(data_string(1:end-1))
-                %     obj.keymap.remove(data_string(1:end-1));
+                % if obj.keymap.isKey(data_string)
+                %     obj.remove_key(data_string);
                 % else
                 %     % see if the data have been updated already
                 %     data_string_new=sprintf('%.6g ', new_data); % see EventLibrary.insert()
-                %     if ~obj.keymap.isKey(data_string_new(1:end-1))
+                %     data_string_new=data_string_new(1:end-1);
+                %     if ~isempty(old_type) && old_type(1) ~= char(0)
+                %         data_string_new=[old_type '|' data_string_new];
+                %     end
+                %     if ~obj.keymap.isKey(data_string_new)
                 %         warning('The old key (old_data) could not be found and the new key (new_data) does not exist either, looks like there is some inconsistency going');
                 %     end
                 % end
-                obj.keymap.remove(data_string(1:end-1));
+                obj.remove_key(data_string);
             end
             if nargin>4
                 insert(obj, id, new_data, type);
@@ -229,6 +263,43 @@ classdef EventLibrary < handle
             out.data = obj.data(id).array;
             out.length = obj.lengths(id);
             out.type = obj.type(id);
+        end
+
+        function remove_key(obj, key)
+            %remove_key Remove a key from either keymap implementation
+            if isa(obj.keymap, 'dictionary')
+                obj.keymap = obj.keymap.remove(key);
+            else
+                obj.keymap.remove(key);
+            end
+        end
+
+        function set_type(obj, id, type)
+            %set_type Set the type of an existing event and update its lookup key
+            if length(obj.keys)<id || obj.keys(id)~=id
+                error('Event ID %d not found in library', id);
+            end
+
+            old_type = '';
+            if length(obj.type)>=id
+                old_type = obj.type(id);
+            end
+            old_key = sprintf('%.6g ', obj.data(id).array);
+            old_key = old_key(1:end-1);
+            if ~isempty(old_type) && old_type(1) ~= char(0)
+                old_key = [old_type '|' old_key];
+            end
+            if obj.lookup_key(old_key,0)==id
+                obj.remove_key(old_key);
+            end
+
+            obj.type(id) = type;
+            new_key = sprintf('%.6g ', obj.data(id).array);
+            new_key = new_key(1:end-1);
+            if ~isempty(type) && type(1) ~= char(0)
+                new_key = [type '|' new_key];
+            end
+            obj.keymap(new_key) = id;
         end
 
     end
