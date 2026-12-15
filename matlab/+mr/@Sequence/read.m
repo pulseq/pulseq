@@ -230,7 +230,7 @@ if version_combined < 1004000
     
     % scan through the RF objects
     for k=obj.rfLibrary.keys
-        obj.rfLibrary.set_type(k, 'u'); % undefined for now, we'll attempt the type detection later (see below)
+        obj.rfLibrary.set_type(k, 'u'); % undefined for now, we'll attempt the type/use detection later (see below)
     end
     for i=1:length(obj.rfLibrary.data)
         % % need to (partially) decode the magnitude shape to find out the pulse duration
