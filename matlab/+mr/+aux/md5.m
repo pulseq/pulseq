@@ -18,8 +18,12 @@ function digest = md5(message, noBuiltIn)
             return;
         else
             if ~isempty(message) % java function fails for the empty string so we revert to the source-code implementation
-                digest=md5_java(message); % Matlab Java hack
-                return;
+                try % we may still run without GUI or can be missing some packages...
+                    digest=md5_matlab(message); % Matlab Java or mlreportgen (v26b or later) hack
+                    return;
+                catch
+                    % just continue to the slower source-code implementation below
+                end
             end
         end
     end
@@ -137,8 +141,9 @@ function digest = md5(message, noBuiltIn)
     digest = lower(reshape(transpose(digest), 1, numel(digest)));
 end %md5
 
-function out=md5_java(buf)
+function out=md5_matlab(buf)
     if verLessThan('matlab','26.2')
+        % try Java
         import java.security.*;
         import java.math.*;
         import java.lang.String;
