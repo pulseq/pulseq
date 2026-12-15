@@ -24,7 +24,7 @@ if isempty(opt.workPath)
     else
         % otherwise fallback to Matlab's temp directory, which on windows
         % defaults to 'C:\Users\<name>\AppData\Local\Temp\' and on Linux to /tmp/
-        workPath=[tempdir filesep 'mr0mat'];
+        workPath=fullfile(tempdir, 'mr0mat');
     end
 else
     workPath=opt.workPath;
@@ -110,9 +110,9 @@ if ~isempty(opt.pythonCmd)
     end
     python=opt.pythonCmd;
 else
-    [avail, python]=mr.aux.isSigPyAvailable();
+    [avail, python]=mr.aux.isPythonPackageAvailable('MRzeroCore');
     if ~avail
-        error('python executable with installed sigPy not found, please check your system PATH settings and Python installation');
+        error('python executable with installed MRzeroCore not found, please check your system PATH settings and Python installation(s)');
     end
 end
 % add quotes in case Python install path contains spaces or alike characters
