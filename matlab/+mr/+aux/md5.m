@@ -138,13 +138,20 @@ function digest = md5(message, noBuiltIn)
 end %md5
 
 function out=md5_java(buf)
-    import java.security.*;
-    import java.math.*;
-    import java.lang.String;
-
-    md = MessageDigest.getInstance('MD5');
-    hash = md.digest(double(buf));
-    bi = BigInteger(1, hash);
-
-    out=char(String.format('%032x', bi));
+    if verLessThan('matlab','26.2')
+        import java.security.*;
+        import java.math.*;
+        import java.lang.String;
+    
+        md = MessageDigest.getInstance('MD5');
+        hash = md.digest(double(buf));
+        bi = BigInteger(1, hash);
+    
+        out=char(String.format('%032x', bi));
+    elseif all(buf(:)<128)
+        % mlreportgen.utils.hash() only accepts text
+        out=lower(char(mlreportgen.utils.hash(char(buf(:).'))));
+    else
+        out=mr.aux.md5(buf,true); % binary data: use the source-code implementation
+    end
 end
