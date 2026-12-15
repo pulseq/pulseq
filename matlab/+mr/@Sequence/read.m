@@ -229,7 +229,9 @@ if version_combined < 1004000
     end
     
     % scan through the RF objects
-    obj.rfLibrary.type(obj.rfLibrary.keys) = 'u'; % undefined for now, we'll attempt the type detection later (see below)
+    for k=obj.rfLibrary.keys
+        obj.rfLibrary.set_type(k, 'u'); % undefined for now, we'll attempt the type detection later (see below)
+    end
     for i=1:length(obj.rfLibrary.data)
         % % need to (partially) decode the magnitude shape to find out the pulse duration
         %magSamples = obj.shapeLibrary.data(obj.rfLibrary.data(i).array(2)).array(1);
@@ -298,7 +300,9 @@ elseif version_combined < 1005000
     % this needs to be done on the level of the libraries, because getBlock will fail
     
     % scan though the RFs and add center, freqPPM, phasePPM and use fields
-    obj.rfLibrary.type(obj.rfLibrary.keys) = 'u'; % undefined for now, we'll attemp the type detection later (see below)
+    for k=obj.rfLibrary.keys
+        obj.rfLibrary.set_type(k, 'u'); % undefined for now, we'll attemp the type detection later (see below)
+    end
     for i=1:length(obj.rfLibrary.data)
         % use goes into the type field, and this is done separately
         rf=rmfield(obj.rfFromLibData([obj.rfLibrary.data(i).array(1:4) 0 obj.rfLibrary.data(i).array(5) 0 0 obj.rfLibrary.data(i).array(6:7)],'u'),'center');
@@ -424,12 +428,12 @@ if detectRFuse
         offresonance_ppm=1e6*rf.freqOffset/obj.sys.B0/obj.sys.gamma;
         % fix library %%%% if length(obj.rfLibrary.type)>=eventInd(2)
         if flipAngleDeg < 90.01 % we add 0.01 degree to account for rounding errors which we've experienced for very short RF pulses
-            obj.rfLibrary.type(k) = 'e';
+            obj.rfLibrary.set_type(k, 'e');
         else
             if rf.shape_dur > 6e-3 && offresonance_ppm >= -3.5 && offresonance_ppm <= -3.4 % approx -3.45 ppm
-                obj.rfLibrary.type(k) = 's'; % saturation (fat-sat)
+                obj.rfLibrary.set_type(k, 's'); % saturation (fat-sat)
             else
-                obj.rfLibrary.type(k) = 'r';
+                obj.rfLibrary.set_type(k, 'r');
             end
         end
 %         % fix libData
