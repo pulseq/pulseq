@@ -2182,9 +2182,12 @@ classdef Sequence < handle
             %   optional parameter 'trajectory_delay' sets the compensation
             %   factor to align ADC and gradients in the reconstruction
             %   optional parameter 'gradient_offset' allows to simulate
-            %   background gradients or verifz spin-echo conditions
+            %   background gradients or verify spin-echo conditions. 
+            %   A special optional parameter 'externalWaveformsAndTimes'
+            %   allows one to pass the results of seq.waveforms_and_times()
+            %   if it was called previously (to save some computation time).
             %   Return values: ktraj_adc, t_adc, ktraj, t_ktraj,
-            %   t_excitation, t_refocusing, slicepos
+            %   t_excitation, t_refocusing, slicepos, t_slicepos, gw_pp, pm_adc
 
             persistent parser
             if isempty(parser)
@@ -2732,7 +2735,9 @@ classdef Sequence < handle
             %   install(seq,'sequence_path_or_name') Auto-detect scanner
             %   environment and install the sequence under the given file
             %   name. If sub-directories are provided prior to the name
-            %   they will be create automatically.
+            %   they will be created automatically. If the provided path
+            %   has an extension 'seqbin', a binary Pulseq file will be
+            %   written and installed.
             %
             %   install(seq,'siemens') Install Siemens Numaris4 file as external.seq
             %   install(seq,'siemensNX') Install Siemens NumarisX file as external.seq
@@ -2778,8 +2783,24 @@ classdef Sequence < handle
 
             ok = true;
             if any(strcmpi(dest, {'both', 'siemens', 'siemensNX'}))
-                seq.write('external.seq.tmp');
                 [filepath,filename,ext] = fileparts(name);
+                ext=lower(ext);
+                if isempty(ext)
+                    ext='.seq';
+                end
+                switch ext 
+                    case '.seq'
+                        isBinary=false;                
+                    case '.seqbin'
+                        isBinary=true;
+                    otherwise 
+                        error('Provided sequence path contains unknown file extension %s', ext);
+                end
+                if isBinary
+                    seq.writeBinary('external.seqbin.tmp');
+                else
+                    seq.write('external.seq.tmp');
+                end
                 filepath=strrep(filepath,'\','/'); % fix for windows users
                 if contains(filepath,'../')
                     error('No relative path elements (like ..) are allowed.');
@@ -2807,7 +2828,7 @@ classdef Sequence < handle
                 if strcmpi(dest,'siemensNX')
                     pulseq_seq_path='/opt/medcom/MriCustomer/CustomerSeq/pulseq';
                 end
-                [status, retmes] = system(['scp -oBatchMode=yes -oStrictHostKeyChecking=no -oHostKeyAlgorithms=+ssh-rsa external.seq.tmp root@' ice_ip ':' pulseq_seq_path '/external_tmp.seq']);
+                [status, retmes] = system(['scp -oBatchMode=yes -oStrictHostKeyChecking=no -oHostKeyAlgorithms=+ssh-rsa external' ext '.tmp root@' ice_ip ':' pulseq_seq_path '/external_tmp' ext]);
                 ok = ok & status == 0;
                 if ok
                     if ~isempty(filepath)
@@ -2815,7 +2836,7 @@ classdef Sequence < handle
                     else
                         mkdir_add=[];
                     end
-                    sys_cmd=['ssh -oBatchMode=yes -oStrictHostKeyChecking=no -oHostKeyAlgorithms=+ssh-rsa root@' ice_ip ' "chmod a+rw ' pulseq_seq_path '/external_tmp.seq ;' mkdir_add ' rm -f ' pulseq_seq_path '/' name '.seq; mv ' pulseq_seq_path '/external_tmp.seq ' pulseq_seq_path '/' name '.seq; ls -l ' pulseq_seq_path '/' name '.seq"'];
+                    sys_cmd=['ssh -oBatchMode=yes -oStrictHostKeyChecking=no -oHostKeyAlgorithms=+ssh-rsa root@' ice_ip ' "chmod a+rw ' pulseq_seq_path '/external_tmp' ext ';' mkdir_add ' rm -f ' pulseq_seq_path '/' name '.seq; mv ' pulseq_seq_path '/external_tmp' ext ' ' pulseq_seq_path '/' name ext '; ls -l ' pulseq_seq_path '/' name ext '"'];
                     fprintf('running command: %s\n',sys_cmd);
                     [status,cmdout] = system(sys_cmd);
                     %[status,cmdout] = system(['start cmd /c ssh -oBatchMode=yes -oStrictHostKeyChecking=no -oHostKeyAlgorithms=+ssh-rsa root@' ice_ip ' "rm -f ' pulseq_seq_path '/' name '.seq"']);
@@ -2827,9 +2848,9 @@ classdef Sequence < handle
 
 
             if ok
-                fprintf('Sequence installed as %s.seq\n',name)
+                fprintf('Sequence installed as %s.seq\n',name);
             else
-                error('Sequence install failed.')
+                error('Sequence install failed.');
             end
         end
 
