@@ -17,7 +17,7 @@ sys = mr.opts('MaxGrad',20,'GradUnit','mT/m',...
 % Create a new sequence object
 seq=mr.Sequence(sys);
 
-% Create slice selection alpha-pulse and corresponding gradients
+% Create slice selective alpha-pulse and corresponding gradients
 [rf, gz, gzReph] = mr.makeSincPulse(alpha*pi/180, 'Duration', 4e-3,...
     'SliceThickness', sliceThickness, 'apodization', 0.5,'timeBwProduct', 4, ...
     'system' ,sys,...
@@ -25,9 +25,9 @@ seq=mr.Sequence(sys);
 
 % Define other gradients and ADC events
 deltak = 1/fov; % Pulseq toolbox defaults to k-space units of m^-1
-gx = mr.makeTrapezoid('x', 'FlatArea', Nx*deltak, 'FlatTime', 6.4e-3);
-adc = mr.makeAdc(Nx, 'Duration', gx.flatTime, 'Delay', gx.riseTime);
-gxPre = mr.makeTrapezoid('x', 'Area', -gx.area/2, 'Duration', 2e-3);
+gx = mr.makeTrapezoid('x', sys, 'FlatArea', Nx*deltak, 'FlatTime', 6.4e-3);
+adc = mr.makeAdc(Nx, 'Duration', gx.flatTime, 'Delay', gx.riseTime, 'system', sys);
+gxPre = mr.makeTrapezoid('x', sys, 'Area', -gx.area/2, 'Duration', 2e-3);
 phaseAreas = ((0:Ny-1)-Ny/2)*deltak;
 
 % Calculate timing
@@ -38,7 +38,7 @@ delayTR = round((TR - mr.calcDuration(gxPre) - mr.calcDuration(gz) ...
 % Loop over phase encodes and define sequence blocks
 for i=1:Ny
     seq.addBlock(rf, gz);
-    gyPre = mr.makeTrapezoid('y', 'Area', phaseAreas(i), 'Duration', 2e-3);
+    gyPre = mr.makeTrapezoid('y', sys, 'Area', phaseAreas(i), 'Duration', 2e-3);
     seq.addBlock(gxPre, gyPre, gzReph);
     seq.addBlock(mr.makeDelay(delayTE));
     seq.addBlock(gx, adc);

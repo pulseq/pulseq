@@ -34,11 +34,10 @@ seq=mr.Sequence(sys);
 
 % Define other gradients and ADC events
 deltak = 1/fov; % Pulseq toolbox defaults to k-space units of m^-1
-gx = mr.makeTrapezoid('x', 'FlatArea', Nx*deltak, 'FlatTime', 6.4e-3);
-adc = mr.makeAdc(Nx, 'Duration', gx.flatTime, 'Delay', gx.riseTime);
-gxPre = mr.makeTrapezoid('x', 'Area', -gx.area/2, 'Duration', 2e-3);
+gx = mr.makeTrapezoid('x', sys, 'FlatArea', Nx*deltak, 'FlatTime', 6.4e-3);
+adc = mr.makeAdc(Nx, 'Duration', gx.flatTime, 'Delay', gx.riseTime, 'system', sys);
+gxPre = mr.makeTrapezoid('x', sys, 'Area', -gx.area/2, 'Duration', 2e-3);
 phaseAreas = ((0:Ny-1)-Ny/2)*deltak;
-
 
 % Calculate timing
 delayTE = round((TE - mr.calcDuration(gxPre) - mr.calcDuration(gz)/2 ...
@@ -82,9 +81,9 @@ for i=start:Ny
     end
     seq.addBlock(rf, gz);
     if (i>0) % negative or zero index -- dummy scans
-        gyPre = mr.makeTrapezoid('y', 'Area', phaseAreas(i), 'Duration', 2e-3);
+        gyPre = mr.makeTrapezoid('y', sys, 'Area', phaseAreas(i), 'Duration', 2e-3);
     else
-        gyPre = mr.makeTrapezoid('y', 'Area', 0, 'Duration', 2e-3);
+        gyPre = mr.makeTrapezoid('y', sys, 'Area', 0, 'Duration', 2e-3);
     end
     seq.addBlock(gxPre, gyPre, gzReph);
     seq.addBlock(mr.makeDelay(delayTE));
