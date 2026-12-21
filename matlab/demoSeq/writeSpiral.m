@@ -141,7 +141,7 @@ adcSamplesDesired=ceil(adcTime/adcDwell);
 adcSamples=adcSegments*adcSamplesPerSegment;
 % we would like to sample the point k=1 with the furst ADC sample (i.e. at
 % t=adcDwell/2), so we advance the ADC and round the delay to the RF raster time
-adc = mr.makeAdc(adcSamples,'Dwell',adcDwell,'Delay',round((mr.calcDuration(gzReph)-adcDwell/2)/sys.rfRasterTime)*sys.rfRasterTime);%lims.adcDeadTime);
+adc = mr.makeAdc(adcSamples,'Dwell',adcDwell,'Delay',round((mr.calcDuration(gzReph)-adcDwell/2)/sys.rfRasterTime)*sys.rfRasterTime,'system',sys);%lims.adcDeadTime);
 
 % extend spiral_grad_shape by repeating the last sample
 % this is needed to accomodate for the ADC tuning delay
