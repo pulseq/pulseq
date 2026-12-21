@@ -17,7 +17,7 @@ spA=0.6e3; % spoiler area in 1/m (=Hz/m*s)
 spB=2.0e3; % spoiler area in 1/m (=Hz/m*s)
 
 %% check dependencies
-if ~mr.aux.isSigPyAvailable()
+if ~mr.aux.isPythonPackageAvailable('sigpy')
     warning('This sequence relies on python and sigpy to generate RF pulses, the script will stop now before failing');
     return;
 end
