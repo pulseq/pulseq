@@ -108,7 +108,7 @@ deltak=1/fov;
 kWidth = Nx*deltak;
 
 GRacq = mr.makeTrapezoid('x',sys,'FlatArea',kWidth,'FlatTime',readoutTime,'riseTime',dG);
-adc = mr.makeAdc(Nx,'Duration',samplingTime, 'Delay', sys.adcDeadTime);%,'Delay',GRacq.riseTime);
+adc = mr.makeAdc(Nx,'Duration',samplingTime, 'Delay', sys.adcDeadTime,'system', sys);%,'Delay',GRacq.riseTime);
 GRspr = mr.makeTrapezoid('x',sys,'area',GRacq.area*fspR,'duration',tSp,'riseTime',dG);
 GRspex = mr.makeTrapezoid('x',sys,'area',GRacq.area*(1+fspR),'duration',tSpex,'riseTime',dG);
 
@@ -143,27 +143,27 @@ phaseAreas = PEorder*deltak;
 % lets start with slice selection....
 GS1times=[0 GSex.riseTime];
 GS1amp=[0 GSex.amplitude];
-GS1 = mr.makeExtendedTrapezoid('z','times',GS1times,'amplitudes',GS1amp);
+GS1 = mr.makeExtendedTrapezoid('z',sys,'times',GS1times,'amplitudes',GS1amp);
 
 GS2times=[0 GSex.flatTime];
 GS2amp=[GSex.amplitude GSex.amplitude];
-GS2 = mr.makeExtendedTrapezoid('z','times',GS2times,'amplitudes',GS2amp);
+GS2 = mr.makeExtendedTrapezoid('z',sys,'times',GS2times,'amplitudes',GS2amp);
 
 GS3times=[0 GSspex.riseTime GSspex.riseTime+GSspex.flatTime GSspex.riseTime+GSspex.flatTime+GSspex.fallTime];
 GS3amp=[GSex.amplitude GSspex.amplitude GSspex.amplitude GSref.amplitude];
-GS3 = mr.makeExtendedTrapezoid('z','times',GS3times,'amplitudes',GS3amp);
+GS3 = mr.makeExtendedTrapezoid('z',sys,'times',GS3times,'amplitudes',GS3amp);
 
 GS4times=[0 GSref.flatTime];
 GS4amp=[GSref.amplitude GSref.amplitude];
-GS4 = mr.makeExtendedTrapezoid('z','times',GS4times,'amplitudes',GS4amp);
+GS4 = mr.makeExtendedTrapezoid('z',sys,'times',GS4times,'amplitudes',GS4amp);
 
 GS5times=[0 GSspr.riseTime GSspr.riseTime+GSspr.flatTime GSspr.riseTime+GSspr.flatTime+GSspr.fallTime];
 GS5amp=[GSref.amplitude GSspr.amplitude GSspr.amplitude 0];
-GS5 = mr.makeExtendedTrapezoid('z','times',GS5times,'amplitudes',GS5amp);
+GS5 = mr.makeExtendedTrapezoid('z',sys,'times',GS5times,'amplitudes',GS5amp);
 
 GS7times=[0 GSspr.riseTime GSspr.riseTime+GSspr.flatTime GSspr.riseTime+GSspr.flatTime+GSspr.fallTime];
 GS7amp=[0 GSspr.amplitude GSspr.amplitude GSref.amplitude];
-GS7 = mr.makeExtendedTrapezoid('z','times',GS7times,'amplitudes',GS7amp);
+GS7 = mr.makeExtendedTrapezoid('z',sys,'times',GS7times,'amplitudes',GS7amp);
 
 % and now the readout gradient....
 
