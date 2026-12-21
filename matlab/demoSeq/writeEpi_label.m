@@ -4,19 +4,19 @@
 % header values, which can be used either in combination with integrated
 % image reconstruction or to guide the off-line reconstruction tools
 % 
-seq=mr.Sequence();              % Create a new sequence object
-fov=220e-3; Nx=96; Ny=Nx;       % Define FOV and resolution
-thickness=3e-3;                 % slice thinckness
-Nslices=7;
-sliceGap = 1e-3 ;
-Nreps = 4;
-Navigator = 3;
 
 % Set system limits
 lims = mr.opts('MaxGrad',32,'GradUnit','mT/m',...
                'MaxSlew',130,'SlewUnit','T/m/s', ...
                'rfRingdownTime', 30e-6, 'rfDeadTime', 100e-6);
 
+seq=mr.Sequence(lims);           % Create a new sequence object
+fov=220e-3; Nx=96; Ny=Nx;       % Define FOV and resolution
+thickness=3e-3;                 % slice thinckness
+Nslices=7;
+sliceGap = 1e-3 ;
+Nreps = 4;
+Navigator = 3;
 
 % Create 90 degree slice selection pulse and gradient
 [rf, gz] = mr.makeSincPulse(pi/2,'system',lims,'Duration',3e-3,...
@@ -33,7 +33,7 @@ dwellTime = 4e-6; % I want it to be divisible by 2
 readoutTime = Nx*dwellTime;
 flatTime=ceil(readoutTime*1e5)*1e-5; % round-up to the gradient raster
 gx = mr.makeTrapezoid('x',lims,'Amplitude',kWidth/readoutTime,'FlatTime',flatTime);
-adc = mr.makeAdc(Nx,'Duration',readoutTime,'Delay',gx.riseTime+flatTime/2-(readoutTime-dwellTime)/2);
+adc = mr.makeAdc(Nx,'Duration',readoutTime,'Delay',gx.riseTime+flatTime/2-(readoutTime-dwellTime)/2,'system',lims); 
 
 % Pre-phasing gradients
 preTime=8e-4;
