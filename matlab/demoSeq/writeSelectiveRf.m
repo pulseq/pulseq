@@ -40,14 +40,14 @@ signal = signal0.*(1 + exp(-1j.*2*pi*4e-2*(kxRf + kyRf)));
 [kx,ky,signal]=mr.addRamps({kx,ky},'rf',signal,'system',lims,'gradOversampling',gradOversampling);
 
 rf = mr.makeArbitraryRf(signal,20*pi/180,'system',lims, 'use','excitation');
-gxRf = mr.makeArbitraryGrad('x',mr.traj2grad(kx,'RasterTime',dTG),'first',0,'last',0,'oversampling',gradOversampling);
-gyRf = mr.makeArbitraryGrad('y',mr.traj2grad(ky,'RasterTime',dTG),'first',0,'last',0,'oversampling',gradOversampling);
+gxRf = mr.makeArbitraryGrad('x',mr.traj2grad(kx,'RasterTime',dTG),lims,'first',0,'last',0,'oversampling',gradOversampling);
+gyRf = mr.makeArbitraryGrad('y',mr.traj2grad(ky,'RasterTime',dTG),lims,'first',0,'last',0,'oversampling',gradOversampling);
 
 % Define other gradients and ADC events
 deltak=1/fov;
-gx = mr.makeTrapezoid('x','FlatArea',Nx*deltak,'FlatTime',6.4e-3);
-adc = mr.makeAdc(Nx,'Duration',gx.flatTime,'Delay',gx.riseTime);
-gxPre = mr.makeTrapezoid('x','Area',-gx.area/2,'Duration',2e-3);
+gx = mr.makeTrapezoid('x',lims,'FlatArea',Nx*deltak,'FlatTime',6.4e-3);
+adc = mr.makeAdc(Nx,'Duration',gx.flatTime,'Delay',gx.riseTime,'system',lims);
+gxPre = mr.makeTrapezoid('x',lims,'Area',-gx.area/2,'Duration',2e-3);
 phaseAreas = ((0:Ny-1)-Ny/2)*deltak;
 
 % Refocusing pulse and spoiling gradients
@@ -55,7 +55,7 @@ phaseAreas = ((0:Ny-1)-Ny/2)*deltak;
 [rf180, gz] = mr.makeSincPulse(pi,'system',lims,'Duration',3e-3,...
     'SliceThickness',5e-3,'apodization',0.5,'timeBwProduct',4,'use','refocusing');
 
-gzSpoil = mr.makeTrapezoid('z','Area',gx.area,'Duration',2e-3);
+gzSpoil = mr.makeTrapezoid('z',lims,'Area',gx.area,'Duration',2e-3);
 
 %%% Calculate timing (TE=20ms, TR=500ms)
 delayTE1=ceil((20e-3/2 - mr.calcDuration(gzSpoil) - mr.calcDuration(rf180)/2)/seq.gradRasterTime)*seq.gradRasterTime;
@@ -70,7 +70,7 @@ for i=1:Ny
     seq.addBlock(rf180,gz);
     seq.addBlock(gzSpoil);
     seq.addBlock(mr.makeDelay(delayTE2));
-    gyPre = mr.makeTrapezoid('y','Area',phaseAreas(i),'Duration',2e-3);
+    gyPre = mr.makeTrapezoid('y',lims,'Area',phaseAreas(i),'Duration',2e-3);
     seq.addBlock(gxPre,gyPre);
     seq.addBlock(gx,adc);
     seq.addBlock(mr.makeDelay(delayTR));
