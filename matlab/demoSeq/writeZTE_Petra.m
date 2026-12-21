@@ -73,14 +73,14 @@ function populate_subsequence(sys,seq,rf,adc,phi,theta,im,Ns,Ag,TR,Tt,FN, FO)
 Azc=Ag*(TR-Tt)/(TR+Tt);  %*0.35;
 %Azc=0; % for MoCo we need "no-gradient" event blocks to be able to apply updates
 
-Gr=mr.makeExtendedTrapezoid('z','times',[0 TR-Tt],'amplitudes',[Ag Ag]); % this is a constant graient with no ramps
+Gr=mr.makeExtendedTrapezoid('z',sys,'times',[0 TR-Tt],'amplitudes',[Ag Ag]); % this is a constant graient with no ramps
 
 % pre-ramp the gradient to Azc
 if abs(Azc)>eps
     Tpr=max(2,ceil(Azc/sys.maxSlew/sys.gradRasterTime))*sys.gradRasterTime;
     assert(Tpr<=TR);
     % this "dummy TR" doe not have an RF pulse, which is not good when it is called for the inner shells... but otherwise there would be no enough spoiling...
-    seq.addBlock(mr.align('right',mr.makeDelay(TR),mr.makeExtendedTrapezoid('z','system',sys,'times',[0,Tpr],'amplitudes',[0,Azc])));
+    seq.addBlock(mr.align('right',mr.makeDelay(TR),mr.makeExtendedTrapezoid('z',sys,'times',[0,Tpr],'amplitudes',[0,Azc])));
 end
 
 % the loop itself
@@ -93,9 +93,9 @@ for j=1:im
             Gcurr.(Gcr{g}.channel)=Gcr{g}.waveform(1);
         end
         seq.addBlock( ...
-            mr.makeExtendedTrapezoid('x','system',sys,'times',[0,Tt],'amplitudes',[Glast.x,Gcurr.x]), ...
-            mr.makeExtendedTrapezoid('y','system',sys,'times',[0,Tt],'amplitudes',[Glast.y,Gcurr.y]), ...
-            mr.makeExtendedTrapezoid('z','system',sys,'times',[0,Tt],'amplitudes',[Glast.z,Gcurr.z]));
+            mr.makeExtendedTrapezoid('x',sys,'times',[0,Tt],'amplitudes',[Glast.x,Gcurr.x]), ...
+            mr.makeExtendedTrapezoid('y',sys,'times',[0,Tt],'amplitudes',[Glast.y,Gcurr.y]), ...
+            mr.makeExtendedTrapezoid('z',sys,'times',[0,Tt],'amplitudes',[Glast.z,Gcurr.z]));
         for f=-FN:FN % 'slices' loop (frequency offsets)
             rf.freqOffset=f*FO;
             rf.phaseOffset=-2*pi*f*FO*rf.t(end)/2;
@@ -109,9 +109,9 @@ for j=1:im
         Azc=0; % on the last interleave we ramp down to 0
     end
     seq.addBlock( rf_aux, ...
-        mr.makeExtendedTrapezoid('x','system',sys,'times',[0,TR],'amplitudes',[Glast.x,0]), ...
-        mr.makeExtendedTrapezoid('y','system',sys,'times',[0,TR],'amplitudes',[Glast.y,0]), ...
-        mr.makeExtendedTrapezoid('z','system',sys,'times',[0,TR],'amplitudes',[Glast.z,Azc]));
+        mr.makeExtendedTrapezoid('x',sys,'times',[0,TR],'amplitudes',[Glast.x,0]), ...
+        mr.makeExtendedTrapezoid('y',sys,'times',[0,TR],'amplitudes',[Glast.y,0]), ...
+        mr.makeExtendedTrapezoid('z',sys,'times',[0,TR],'amplitudes',[Glast.z,Azc]));
 end
 end
 
@@ -130,7 +130,7 @@ Ag=Kmax/Tenc; % read gradient grdient amplitude
 % Gr=mr.makeExtendedTrapezoid('z','times',[0 Tg],'amplitudes',[Ag Ag]); % this is a constant graient with no ramps
 TR=Tg+Tt;
 
-adc=mr.makeAdc(Nr,'Duration', ro_duration, 'Delay', sys.rfDeadTime+rf_duration+minRF_to_ADC_time);
+adc=mr.makeAdc(Nr,'Duration', ro_duration, 'Delay', sys.rfDeadTime+rf_duration+minRF_to_ADC_time, 'system',sys);
 
 SamplesBookkeeping=[];
 
