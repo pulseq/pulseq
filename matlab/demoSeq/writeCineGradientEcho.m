@@ -1,6 +1,11 @@
 % this is a very naiive and non-optimized cardiac cine GRE sequence 
 
-seq=mr.Sequence();              % Create a new sequence object
+% set system limits
+sys = mr.opts('MaxGrad', 28, 'GradUnit', 'mT/m', ...
+    'MaxSlew', 150, 'SlewUnit', 'T/m/s', 'rfRingdownTime', 20e-6, ...
+    'rfDeadTime', 100e-6, 'adcDeadTime', 10e-6);
+
+seq=mr.Sequence(sys);           % Create a new sequence object
 fov=256e-3; Nx=128; Ny=Nx;      % Define FOV and resolution
 alpha=5;                        % flip angle
 sliceThickness=5e-3;            % slice
@@ -18,11 +23,6 @@ rfSpoilingInc=84;              % RF spoiling increment
 rf_duration = 2e-3;
 adc_duration = 3.2e-3;
 pre_duration = 1e-3;
-
-% set system limits
-sys = mr.opts('MaxGrad', 28, 'GradUnit', 'mT/m', ...
-    'MaxSlew', 150, 'SlewUnit', 'T/m/s', 'rfRingdownTime', 20e-6, ...
-    'rfDeadTime', 100e-6, 'adcDeadTime', 10e-6);
 
 % Create fat-sat pulse 
 % (in Siemens interpreter from January 2019 duration is limited to 8.192 ms, and although product EPI uses 10.24 ms, 8 ms seems to be sufficient)
