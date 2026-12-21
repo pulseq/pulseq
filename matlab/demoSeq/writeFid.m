@@ -4,7 +4,7 @@ system = mr.opts('rfRingdownTime', 20e-6, 'rfDeadTime', 100e-6, ...
 seq=mr.Sequence(system);              % Create a new sequence object
 Nx=4096;
 Nrep=16;
-Ndummy=4
+Ndummy=4;
 
 RfDuration=0.3e-3;
 AdcDuration=256e-3;
