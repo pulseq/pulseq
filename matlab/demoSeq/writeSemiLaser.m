@@ -18,7 +18,7 @@ rf_180_duration= 4.6e-3; % refocusing pulse duration
 seq = mr.Sequence(system);              % Create a new sequence object
 
 % check dependencies
-if ~mr.aux.isSigPyAvailable()
+if ~mr.aux.isPythonPackageAvailable('sigpy')
     warning('This sequence relies on python and sigpy to generate RF pulses, the script will stop now before failing');
     return;
 end
