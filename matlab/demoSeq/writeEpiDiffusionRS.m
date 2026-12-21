@@ -72,7 +72,7 @@ kWidth = Nx*deltak;
 % Phase blip in shortest possible time
 blip_dur = ceil(2*sqrt(deltak/sys.maxSlew)/10e-6/2)*10e-6*2; % we round-up the duration to 2x the gradient raster time
 % the split code below fails if this really makes a trpezoid instead of a triangle...
-gy = mr.makeTrapezoid('y',sys,'Area',-deltak,'Duration',blip_dur); % we use negative blips to save one k-space line on our way towards the k-space center
+gy = mr.makeTrapezoid('y',sys,'Area',-deltak,'Duration',blip_dur,'system',sys); % we use negative blips to save one k-space line on our way towards the k-space center
 %gy = mr.makeTrapezoid('y',sys,'amplitude',deltak/blip_dur*2,'riseTime',blip_dur/2, 'flatTime', 0);
 
 % readout gradient is a truncated trapezoid with dead times at the beginnig
@@ -96,7 +96,7 @@ adcDwellNyquist=deltak/gx.amplitude/ro_os;
 adcDwell=floor(adcDwellNyquist*1e7)*1e-7;
 adcSamples=floor(readoutTime/adcDwell/4)*4; % on Siemens the number of ADC samples need to be divisible by 4
 % MZ: no idea, whether ceil,round or floor is better for the adcSamples...
-adc = mr.makeAdc(adcSamples,'Dwell',adcDwell,'Delay',blip_dur/2);
+adc = mr.makeAdc(adcSamples,'Dwell',adcDwell,'Delay',blip_dur/2,'system',sys);
 % realign the ADC with respect to the gradient
 time_to_center=adc.dwell*((adcSamples-1)/2+0.5); % I've been told that Siemens samples in the center of the dwell period
 adc.delay=round((gx.riseTime+gx.flatTime/2-time_to_center)*1e6)*1e-6; % we adjust the delay to align the trajectory with the gradient. We have to aligh the delay to 1us
@@ -155,7 +155,7 @@ big_delta=delayTE1+mr.calcDuration(rf180,gz180n);
 % gradients. for now we just abuse it with g=1 to give us the coefficient
 g=sqrt(bFactor*1e6/bFactCalc(1,small_delta,big_delta)); % for now it looks too large!
 gr=ceil(g/sys.maxSlew/sys.gradRasterTime)*sys.gradRasterTime;
-gDiff=mr.makeTrapezoid('z',sys,'amplitude',g,'riseTime',gr,'flatTime',small_delta-gr);
+gDiff=mr.makeTrapezoid('z',sys,'amplitude',g,'riseTime',gr,'flatTime',small_delta-gr,'system',sys);
 %assert(mr.calcDuration(gDiff)<=delayTE1); % not needed as we now use the
 %new feature by setting the required block duration
 %assert(mr.calcDuration(gDiff)<=delayTE2); % dito

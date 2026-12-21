@@ -1,8 +1,8 @@
-% this is an experimental high-performance EPI sequence
-% which uses split gradients to overlap blips with the readout
-% gradients combined with ramp-samping
-% it further features diffusion weighting using the standard
-% Stejskal-Tanner scheme
+% this is an diffusion/weighted EPI with prospective motion correction (PMC). 
+% the sequence is based on the experimental high-performance EPI sequence 
+% which uses split gradients to overlap blips with the readout gradients 
+% combined with ramp-samping it further features diffusion weighting using 
+% the standard Stejskal-Tanner scheme
 %
 % IMPORTANT NOTICE: be aware, that this sequence potentially uses very
 % strong gradient that may overload your scanner!
@@ -44,7 +44,7 @@ end
 
 
 % Create fat-sat pulse
-sat_ppm=-3.45;
+sat_ppm=-3.35;
 sat_freq=sat_ppm*1e-6*lims.B0*lims.gamma;
 rf_fs = mr.makeGaussPulse(110*pi/180,'system',lims,'Duration',8e-3,...
     'bandwidth',abs(sat_freq),'freqOffset',sat_freq,'use','saturation');
@@ -55,7 +55,7 @@ gz_fs = mr.makeTrapezoid('z',lims,'delay',mr.calcDuration(rf_fs),'Area',1/1e-4);
     'SliceThickness',thickness,'apodization',0.5,'timeBwProduct',4, ...
     'use', 'excitation');
 
-% Create 90 degree slice refocusing pulse and gradients
+% Create 180 degree slice refocusing pulse and gradients
 [rf180, gz180] = mr.makeSincPulse(pi,'system',lims,'Duration',tRFref,...
     'SliceThickness',thickness,'apodization',0.5,'timeBwProduct',4,'PhaseOffset',pi/2,'use','refocusing');
 [~, gzr_t, gzr_a]=mr.makeExtendedTrapezoidArea('z',gz180.amplitude,0,-gzReph.area+0.5*gz180.amplitude*gz180.fallTime,lims);
@@ -95,7 +95,7 @@ adcDwellNyquist=deltak/gx.amplitude/ro_os;
 adcDwell=floor(adcDwellNyquist*1e7)*1e-7;
 adcSamples=floor(readoutTime/adcDwell/4)*4; % on Siemens the number of ADC samples need to be divisible by 4
 % MZ: no idea, whether ceil,round or floor is better for the adcSamples...
-adc = mr.makeAdc(adcSamples,'Dwell',adcDwell,'Delay',blip_dur/2);
+adc = mr.makeAdc(adcSamples,'Dwell',adcDwell,'Delay',blip_dur/2,'system',lims);
 % realign the ADC with respect to the gradient
 time_to_center=adc.dwell*((adcSamples-1)/2+0.5); % I've been told that Siemens samples in the center of the dwell period
 adc.delay=round((gx.riseTime+gx.flatTime/2-time_to_center)*1e6)*1e-6; % we adjust the delay to align the trajectory with the gradient. We have to aligh the delay to 1us
@@ -111,7 +111,7 @@ gy_parts = mr.splitGradientAt(gy, blip_dur/2, lims);
 %gy_blipdown=gy_parts(2);
 %gy_blipup.delay=gx.riseTime+gx.flatTime+gx.fallTime-blip_dur/2;
 %gy_blipdown.delay=0;
-[gy_blipup, gy_blipdown]=mr.align('right',gy_parts(1),'left',gy_parts(2),gx);
+[gy_blipup, gy_blipdown,~]=mr.align('right',gy_parts(1),'left',gy_parts(2),gx);
 gy_blipdownup=mr.addGradients({gy_blipdown, gy_blipup}, lims);
 
 % pe_enable support
@@ -171,10 +171,10 @@ for s=1:Nslices
     rf.freqOffset=gz.amplitude*thickness*(s-1-(Nslices-1)/2);
     rf180.freqOffset=gz180.amplitude*thickness*(s-1-(Nslices-1)/2);
     seq.addBlock(rf,gz,trig,lblPmcOn);
-    seq.addBlock(mr.makeDelay(delayTE1),gDiff,lblPmcOff);
+    seq.addBlock(delayTE1,gDiff,lblPmcOff);
     rf180.freqOffset=gz180.amplitude*thickness*(s-1-(Nslices-1)/2);
     seq.addBlock(rf180,gz180n);
-    seq.addBlock(mr.makeDelay(delayTE2),gDiff);
+    seq.addBlock(delayTE2,gDiff);
     seq.addBlock(gxPre,gyPre);
     for i=1:Ny_meas
         if i==1
