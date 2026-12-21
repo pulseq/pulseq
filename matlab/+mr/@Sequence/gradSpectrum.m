@@ -69,6 +69,9 @@ tmax=nt*dt;
 
 gw=zeros(ng,nt);
 for i=1:ng
+    if isempty(wave_data{i}) || size(wave_data{i},2)==0
+        continue
+    end
     gw(i,:)=interp1(wave_data{i}(1,:),wave_data{i}(2,:),((1:nt)-0.5)*dt,'linear',0);
     % alternative (to be checked in the future)
     % it is actually much more appropriate to calculate the spectrium of

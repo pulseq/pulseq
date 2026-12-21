@@ -57,6 +57,30 @@ function test_scale_arbitrary_grad(testCase)
     testCase.verifyEqual(g2.waveform, 0.5*g.waveform, 'AbsTol', 1e-6);
     testCase.verifyEqual(g2.first, 0.5*g.first, 'AbsTol', 1e-6);
     testCase.verifyEqual(g2.last, 0.5*g.last, 'AbsTol', 1e-6);
+    expectedArea = sum(waveform) * sys.gradRasterTime;
+    testCase.verifyGreaterThan(expectedArea, 0);
+    testCase.verifyEqual(g.area, expectedArea, 'AbsTol', 1e-10);
+    for scale = [0 0.5 -1 2]
+        scaled = mr.scaleGrad(g, scale);
+        testCase.verifyEqual(scaled.area, scale*expectedArea, 'AbsTol', 1e-10);
+    end
+end
+
+%% Test scale extended gradient with nonuniform time intervals
+function test_scale_extended_grad(testCase)
+    times = [0 0.3e-3 0.8e-3 1.4e-3];
+    amplitudes = [5000 10000 20000 5000];
+    g = mr.makeExtendedTrapezoid('y', 'times', times, 'amplitudes', amplitudes);
+    expectedArea = sum(diff(times) .* (amplitudes(1:end-1) + amplitudes(2:end)) / 2);
+    testCase.verifyGreaterThan(expectedArea, 0);
+    testCase.verifyEqual(g.area, expectedArea, 'AbsTol', 1e-10);
+    for scale = [0 0.5 -1 2]
+        scaled = mr.scaleGrad(g, scale);
+        testCase.verifyEqual(scaled.area, scale*expectedArea, 'AbsTol', 1e-10);
+        testCase.verifyEqual(scaled.waveform, scale*g.waveform, 'AbsTol', 1e-6);
+        testCase.verifyEqual(scaled.first, scale*g.first, 'AbsTol', 1e-6);
+        testCase.verifyEqual(scaled.last, scale*g.last, 'AbsTol', 1e-6);
+    end
 end
 
 %% Test id field triggers an error

@@ -1,6 +1,6 @@
 function [grad] = scaleGrad(grad, scale, system)
-% scaleGrad just scales the gradient with the scalar
-% if the optional parameter 'system' is provided the result is checked
+% scaleGrad just scales the gradint with the scalar
+% if the optional parameter 'system' is provided the result is schecked
 % against the system limits (amolityde and slew rate)
 
     if isfield(grad,'id')
@@ -8,9 +8,9 @@ function [grad] = scaleGrad(grad, scale, system)
     end
 
     if strcmp(grad.type,'trap')
-        grad.amplitude=grad.amplitude*scale;
-        grad.area=grad.area*scale;
-        grad.flatArea=grad.flatArea*scale;
+        grad.amplitude = grad.amplitude*scale;
+        grad.area = grad.area*scale;
+        grad.flatArea = grad.flatArea*scale;
         if nargin>2
             if system.maxGrad<abs(grad.amplitude)
                 error("mr.scaleGrad: maximum amplitude exceeded (%g %%)",100*abs(grad.amplitude)/system.maxGrad);
@@ -20,9 +20,9 @@ function [grad] = scaleGrad(grad, scale, system)
             end
         end
     else
-        grad.waveform=grad.waveform*scale;
-        grad.first=grad.first*scale;
-        grad.last=grad.last*scale;
+        grad.waveform = grad.waveform*scale;
+        grad.first = grad.first*scale;
+        grad.last = grad.last*scale;
         grad.area = grad.area*scale;
 
         if nargin>2

@@ -1796,7 +1796,7 @@ classdef Sequence < handle
                 parser.addParamValue('gxColor','blue',@(x)~isempty(my_validatecolor(x)));
                 parser.addParamValue('gyColor','red',@(x)~isempty(my_validatecolor(x)));
                 parser.addParamValue('gzColor',[0 0.5 0.3],@(x)~isempty(my_validatecolor(x)));
-                parser.addParamValue('rfPlot','abs',@(x)any(validatestring(x,validPlotRfValues)));
+                parser.addParamValue('rfPlot','abs',@(x)any(validatestring(x,validRfPlotValues)));   
             end
             parse(parser,varargin{:});
             opt = parser.Results;
