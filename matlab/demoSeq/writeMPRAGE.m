@@ -34,7 +34,7 @@ ax.n2=strfind('xyz',ax.d2);
 ax.n3=strfind('xyz',ax.d3);
 
 %% check dependencies
-if ~mr.aux.isSigPyAvailable()
+if ~mr.aux.isPythonPackageAvailable('sigpy')
     warning('This sequence relies on python and sigpy to generate RF pulses, the script will stop now before failing');
     return;
 end
