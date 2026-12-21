@@ -2,7 +2,12 @@
 % which uses split gradients to overlap blips with the readout
 % gradients combined with ramp-samping
 
-seq=mr.Sequence();         % Create a new sequence object
+% Set system limits
+lims = mr.opts('MaxGrad',32,'GradUnit','mT/m',...
+    'MaxSlew',130,'SlewUnit','T/m/s',...
+    'rfRingdownTime', 30e-6, 'rfDeadtime', 100e-6, 'adcDeadTime', 10e-6);  
+
+seq=mr.Sequence(lims);     % Create a new sequence object
 fov=250e-3; Nx=64; Ny=64;  % Define FOV and resolution
 thickness=3e-3;            % slice thinckness
 Nslices=3;
@@ -16,11 +21,6 @@ partFourierFactor=0.75;    % partial Fourier factor: 1: full sampling 0: start w
 tRFex=2e-3;
 tRFref=2e-3;
 spoilFactor=1.5;             % spoiling gradient around the pi-pulse
-
-% Set system limits
-lims = mr.opts('MaxGrad',32,'GradUnit','mT/m',...
-    'MaxSlew',130,'SlewUnit','T/m/s',...
-    'rfRingdownTime', 30e-6, 'rfDeadtime', 100e-6, 'adcDeadTime', 10e-6);  
 
 % Create fat-sat pulse 
 B0=2.89; % 1.5 2.89 3.0
@@ -85,7 +85,7 @@ adcDwellNyquist=deltak/gx.amplitude/ro_os;
 adcDwell=floor(adcDwellNyquist*1e7)*1e-7;
 adcSamples=floor(readoutTime/adcDwell/4)*4; % on Siemens the number of ADC samples need to be divisible by 4
 % MZ: no idea, whether ceil,round or floor is better for the adcSamples...
-adc = mr.makeAdc(adcSamples,'Dwell',adcDwell,'Delay',blip_dur/2);
+adc = mr.makeAdc(adcSamples,'Dwell',adcDwell,'Delay',blip_dur/2,'system',lims);
 % realign the ADC with respect to the gradient
 time_to_center=adc.dwell*((adcSamples-1)/2+0.5); % I've been told that Siemens samples in the center of the dwell period
 adc.delay=round((gx.riseTime+gx.flatTime/2-time_to_center)*1e6)*1e-6; % we adjust the delay to align the trajectory with the gradient. We have to aligh the delay to 1us 
