@@ -85,9 +85,10 @@ classdef EventLibrary < handle
                 type = '';
             end
             data_string = sprintf('%.6g ', data); % precision can be discussed
-            data_string = data_string(1:end-1);
             if ~isempty(type) && type(1) ~= char(0)
-                data_string = [type '|' data_string];
+                data_string = [data_string type];
+            else
+                data_string = data_string(1:end-1);
             end
             % try-catch code further below performs ~20% faster for MPRAGE and just a bit slower for TSE
             % if obj.keymap.isKey(data_string)
@@ -124,9 +125,10 @@ classdef EventLibrary < handle
                 type = '';
             end
             data_string = sprintf('%.6g ', data); % precision can be discussed
-            data_string = data_string(1:end-1);
             if ~isempty(type) && type(1) ~= char(0)
-                data_string = [type '|' data_string];
+                data_string = [data_string type];
+            else
+                data_string = data_string(1:end-1);
             end
             % try-catch code further below performs ~20% faster for MPRAGE and just a bit slower for TSE
             % if obj.keymap.isKey(data_string)
@@ -180,20 +182,19 @@ classdef EventLibrary < handle
             obj.lengths(id) = length(data);
             if nargin>3
                 obj.type(id) = type;
+            else
+                type = '';
             end
 
             % use map index for faster searches
             % matlab is extremely limited with regard to advanced containers
             % we therefore are forced to use hashed map and convert data to a
             % string
-            effective_type = '';
-            if length(obj.type)>=id
-                effective_type = obj.type(id);
-            end
             data_string = sprintf('%.6g ', data); % precision can be discussed
-            data_string = data_string(1:end-1);
-            if ~isempty(effective_type) && effective_type(1) ~= char(0)
-                data_string = [effective_type '|' data_string];
+            if ~isempty(type) && type(1) ~= char(0)
+                data_string = [data_string type];
+            else
+                data_string = data_string(1:end-1);
             end
             obj.keymap(data_string) = id;
             %obj.id_hit_count(id)=0;
@@ -209,26 +210,28 @@ classdef EventLibrary < handle
                     old_type = obj.type(id);
                 end
                 data_string = sprintf('%.6g ', old_data); % see EventLibrary.insert()
-                data_string = data_string(1:end-1);
                 if ~isempty(old_type) && old_type(1) ~= char(0)
-                    data_string = [old_type '|' data_string];
+                    data_string = [data_string old_type]; % MZ: I'm not really convinced we need this old_type here
+                else
+                    data_string = data_string(1:end-1);
                 end
                 % % this code eliminates the warning but is twice as slow as
-                % % a simpe 'remove'
+                % % a simple 'remove'
                 % if obj.keymap.isKey(data_string)
-                %     obj.remove_key(data_string);
+                %     obj.keymap_remove(data_string);
                 % else
                 %     % see if the data have been updated already
                 %     data_string_new=sprintf('%.6g ', new_data); % see EventLibrary.insert()
-                %     data_string_new=data_string_new(1:end-1);
                 %     if ~isempty(old_type) && old_type(1) ~= char(0)
-                %         data_string_new=[old_type '|' data_string_new];
+                %         data_string_new=[data_string_new old_type];
+                %     else
+                %         data_string_new=data_string_new(1:end-1);
                 %     end
                 %     if ~obj.keymap.isKey(data_string_new)
                 %         warning('The old key (old_data) could not be found and the new key (new_data) does not exist either, looks like there is some inconsistency going');
                 %     end
                 % end
-                obj.remove_key(data_string);
+                obj.keymap_remove(data_string);
             end
             if nargin>4
                 insert(obj, id, new_data, type);
@@ -265,8 +268,8 @@ classdef EventLibrary < handle
             out.type = obj.type(id);
         end
 
-        function remove_key(obj, key)
-            %remove_key Remove a key from either keymap implementation
+        function keymap_remove(obj, key)
+            %keymap_remove Remove a key from either keymap implementation
             if isa(obj.keymap, 'dictionary')
                 obj.keymap = obj.keymap.remove(key);
             else
@@ -280,24 +283,27 @@ classdef EventLibrary < handle
                 error('Event ID %d not found in library', id);
             end
 
-            old_type = '';
             if length(obj.type)>=id
                 old_type = obj.type(id);
+            else
+                old_type = '';
             end
             old_key = sprintf('%.6g ', obj.data(id).array);
-            old_key = old_key(1:end-1);
             if ~isempty(old_type) && old_type(1) ~= char(0)
-                old_key = [old_type '|' old_key];
+                old_key = [old_key old_type];
+            else
+                old_key = old_key(1:end-1);
             end
             if obj.lookup_key(old_key,0)==id
-                obj.remove_key(old_key);
+                obj.keymap_remove(old_key);
             end
 
             obj.type(id) = type;
             new_key = sprintf('%.6g ', obj.data(id).array);
-            new_key = new_key(1:end-1);
             if ~isempty(type) && type(1) ~= char(0)
-                new_key = [type '|' new_key];
+                new_key = [new_key type];
+            else
+                new_key = new_key(1:end-1);
             end
             obj.keymap(new_key) = id;
         end
