@@ -115,7 +115,7 @@ if ~isempty(opt.pythonCmd)
     end
     python=opt.pythonCmd;
 else
-    [avail, python]=mr.aux.isSigPyAvailable();
+    [avail, python]=mr.aux.isPythonPackageAvailable('sigpy');
     if ~avail
         error('python executable with installed sigPy not found, please check your system PATH settings and Python installation');
     end
