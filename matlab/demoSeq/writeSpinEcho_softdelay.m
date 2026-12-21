@@ -31,7 +31,7 @@ sth_ref = 1.25 ;
 max_TE = 120e-3 ;
 
 % check dependencies
-if ~mr.aux.isSigPyAvailable()
+if ~mr.aux.isPythonPackageAvailable('sigpy')
     warning('This sequence relies on python and sigpy to generate RF pulses, the script will stop now before failing');
     return;
 end
