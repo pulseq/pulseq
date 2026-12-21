@@ -18,7 +18,7 @@ seq=mr.Sequence(sys);           % Create a new sequence object
 % Define other gradients and ADC events
 deltak=1./fov;
 gx = mr.makeTrapezoid('x',sys,'FlatArea',Nx*deltak(1),'FlatTime',Tread);
-adc = mr.makeAdc(Nx,'Duration',gx.flatTime,'Delay',gx.riseTime);
+adc = mr.makeAdc(Nx,'Duration',gx.flatTime,'Delay',gx.riseTime,'system',sys);
 gxPre = mr.makeTrapezoid('x',sys,'Area',-gx.area/2,'Duration',Tpre);
 gxSpoil = mr.makeTrapezoid('x',sys,'Area',gx.area,'Duration',Tpre);
 areaY = ((0:Ny-1)-Ny/2)*deltak(2);
@@ -33,8 +33,8 @@ delayTR = ceil((TR - mr.calcDuration(rf) - mr.calcDuration(gxPre) ...
 % Make trapezoids for inner loop to save computation
 clear gyPre gyReph;
 for iY=1:Ny
-    gyPre(iY) = mr.makeTrapezoid('y','Area',areaY(iY),'Duration',Tpre);
-    gyReph(iY) = mr.makeTrapezoid('y','Area',-areaY(iY),'Duration',Tpre);
+    gyPre(iY) = mr.makeTrapezoid('y',sys,'Area',areaY(iY),'Duration',Tpre);
+    gyReph(iY) = mr.makeTrapezoid('y',sys,'Area',-areaY(iY),'Duration',Tpre);
 end
 
 % preregister constant objects to accelerate computations
