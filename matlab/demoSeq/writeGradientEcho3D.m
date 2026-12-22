@@ -115,7 +115,7 @@ end
 seq.plot('TimeRange',[Ndummy+1 Ndummy+3]*TR)
 
 % add data labels to make image reconstruction on the scanner possible
-seq.autoLabel('mirrorFourier',true); % Siemens scanners need 'mirrorFourier'; On Siemens 'sortSlices'='descending' is optional, otherwise the interpreter will change the slice indexes
+seq.autoLabel('mirrorFourier',true); % Siemens scanners need 'mirrorFourier' if the "XYZ in TRA" coordinate mapping (default) mode is applied, which transforms the sequence by the following rotation matrix [0 -1 0; -1 0 0; 0 0 -1] prior to passing it to IDEA; On Siemens 'sortSlices'='descending' is optional, otherwise the interpreter will change the slice indexes
 
 % add more definitions and export
 seq.setDefinition('FOV', fov);
