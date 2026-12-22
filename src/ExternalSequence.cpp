@@ -9,7 +9,14 @@ extern "C" {
 
 #include <algorithm>	// for std::max_element
 #include <functional>	// for std::bind...
-#include <stdint.h>
+
+#if defined(_MSC_VER) && _MSC_VER <= 1500 // MSVC 2008 or earlier
+#include <stddef.h>     // intptr_t
+typedef __int64 int64_t;
+typedef __int32 int32_t;
+#else
+#include <stdint.h>     // intptr_t
+#endif
 
 #include <math.h>		// fabs etc
 
@@ -55,7 +62,12 @@ int64_t pulseqBinaryMagic()
 
 bool streamHasPulseqBinaryMagic(std::istream& stream)
 {
-	std::istream::pos_type pos = stream.tellg();
+#if defined(_MSC_VER) && _MSC_VER <= 1600 // MSVC 2010 or earlier
+	unsigned int 
+#else 
+	std::istream::pos_type // unknown to older compilers
+#endif
+		pos = stream.tellg();
 	if (pos<0)
 		return false;
 	int64_t magic = 0;
@@ -71,16 +83,20 @@ bool streamHasPulseqBinaryMagic(std::istream& stream)
 
 long ps_to_us_rounded(int64_t ps)
 {
-	if (ps>=0)
-		return static_cast<long>((ps + 500000LL) / 1000000LL);
-	return static_cast<long>((ps - 500000LL) / 1000000LL);
+#if defined(_MSC_VER) && _MSC_VER <= 1600 // MSVC 2010 or earlier
+	return static_cast<long>((ps + 500000L) / 1000000L);
+#else 
+	return static_cast<long>((ps + 500000LL) / 1000000LL);
+#endif
 }
 
 int ps_to_ns_rounded(int64_t ps)
 {
-	if (ps>=0)
-		return static_cast<int>((ps + 500LL) / 1000LL);
-	return static_cast<int>((ps - 500LL) / 1000LL);
+#if defined(_MSC_VER) && _MSC_VER <= 1600 // MSVC 2010 or earlier
+	return static_cast<int>((ps + 500L) / 1000L);
+#else 
+	return static_cast<int>((ps + 500LL) / 1000LL);
+#endif
 }
 
 }
@@ -248,7 +264,11 @@ bool ExternalSequence::loadBinary(std::istream& data_stream)
 		return false;
 	}
 
+#if defined(_MSC_VER) && _MSC_VER <= 1600 // MSVC 2010 or earlier
+	const int64_t prefix = static_cast<int64_t>(0xFFFFFFFFL) << 32;
+#else
 	const int64_t prefix = static_cast<int64_t>(0xFFFFFFFFLL) << 32;
+#endif
 	const int64_t section_definitions = prefix | static_cast<int64_t>(1);
 	const int64_t section_blocks      = prefix | static_cast<int64_t>(2);
 	const int64_t section_rf          = prefix | static_cast<int64_t>(3);
@@ -748,7 +768,11 @@ bool ExternalSequence::loadBinary(std::istream& data_stream)
 			}
 
 			default:
+#if defined(_MSC_VER) && _MSC_VER <= 1600 // MSVC 2010 or earlier				
+				print_msg(ERROR_MSG, std::ostringstream().flush() << "*** ERROR: Unknown binary section code: " << std::hex << (int32_t) section);
+#else
 				print_msg(ERROR_MSG, std::ostringstream().flush() << "*** ERROR: Unknown binary section code: " << std::hex << section);
+#endif
 				return false;
 		}
 	}
@@ -2002,7 +2026,14 @@ bool ExternalSequence::decodeBlock(SeqBlock *block)
 		if (!decompressShape(shapePhase,&waveform_p[0]))
 			return false;
 		// Scale phase by 2pi
-		std::transform(waveform_p.begin(), waveform_p.end(), waveform_p.begin(), std::bind1st(std::multiplies<float>(),TWO_PI));
+		std::transform(waveform_p.begin(), waveform_p.end(), waveform_p.begin(), 
+#ifndef COMPAT_nX_a80_b10
+            std::bind1st(std::multiplies<float>(),
+#else // !COMPAT_nX_a80_b10
+            std::bind(std::multiplies<float>(),std::placeholders::_1, 
+#endif // !COMPAT_nX_a80_b10
+            TWO_PI));
+
 
 		float fDwellTime_us=0;
 		// feature of v1.4.x
@@ -2596,7 +2627,7 @@ int ExternalSequence::findOrInsertRfEvent(const RFEvent& rfEvent,
 		if (fabs(rfCmp.phasePPM    - rfEvent.phasePPM)    > 1e-6f) continue; // is this a reasonable threshold?
 		if (fabs(rfCmp.freqOffset  - rfEvent.freqOffset)  > 1e-6f) continue; // is this a reasonable threshold?
 		if (fabs(rfCmp.phaseOffset - rfEvent.phaseOffset) > 1e-6f) continue; // is this a reasonable threshold?
-        if (fabs(rfCmp.delay       - rfEvent.delay)       > 1e-6f) continue; // is this a reasonable threshold?
+        if (fabs(double(rfCmp.delay       - rfEvent.delay)) > 1e-6f) continue; // is this a reasonable threshold? // currently totally meaningless as the parameters are 'int'
 		if (rfCmp.use         != rfEvent.use)         continue;
 
 		keyToId[key] = itRf->first;
@@ -2636,12 +2667,12 @@ int ExternalSequence::findOrInsertAdcEvent(const ADCEvent& adcEvent, std::map<st
         ADCEvent& adcCmp = itADC->second;
 		if (adcCmp.numSamples              != adcEvent.numSamples)             continue;
 		if (adcCmp.phaseModulationShapeID  != adcEvent.phaseModulationShapeID) continue;
-		if (fabs(adcCmp.dwellTime   - adcEvent.dwellTime)   > 1e-6f) continue; // is this a reasonable threshold?
+		if (fabs(double(adcCmp.dwellTime - adcEvent.dwellTime)) > 1e-6f) continue; // is this a reasonable threshold? // currently totally meaningless as the parameters are 'int'
 		if (fabs(adcCmp.freqPPM     - adcEvent.freqPPM)     > 1e-6f) continue; // is this a reasonable threshold?
 		if (fabs(adcCmp.phasePPM    - adcEvent.phasePPM)    > 1e-6f) continue; // is this a reasonable threshold?
 		if (fabs(adcCmp.freqOffset  - adcEvent.freqOffset)  > 1e-6f) continue; // is this a reasonable threshold?
 		if (fabs(adcCmp.phaseOffset - adcEvent.phaseOffset) > 1e-6f) continue; // is this a reasonable threshold?
-        if (fabs(adcCmp.delay       - adcEvent.delay)       > 1e-6f) continue; // is this a reasonable threshold?
+        if (fabs(double(adcCmp.delay     - adcEvent.delay)) > 1e-6f) continue; // is this a reasonable threshold? // currently totally meaningless as the parameters are 'int'
 
         keyToId[key] = itADC->first;
         return itADC->first;
@@ -2764,7 +2795,7 @@ int ExternalSequence::applyRfPhaseModulation(const std::vector<double>& position
 
 		// ---------------------------------------------------------------
         // (2) If rotation extension is used we need to update the offset
-        //     vector (or gradientts, which is harder)
+        //     vector (or gradients, which is harder)
         // ---------------------------------------------------------------
         std::vector<double> positionOffset_mm = positionOffsetPulseqFrame_mm;
         if (pBlock->isRotation())
@@ -2879,7 +2910,7 @@ int ExternalSequence::applyRfPhaseModulation(const std::vector<double>& position
 			dPhaseDueToFreqAdd += dPhaseDecDueToFreqAdd; // increment the phase counter for the next sample
 			dPhaseDueToFreqAdd -= floor(dPhaseDueToFreqAdd); // wrap to	
 
-			float newPhase = phaseWork[k] + (float)deltaPhase; // MZ: try - instead of +
+			float newPhase = phaseWork[k] - (float)deltaPhase; // MZ: try - instead of +
 			// Wrap to [0,1) and store in the modulated phase array
 			phaseModulated[k] = newPhase - floor(newPhase);
 		}
@@ -3082,7 +3113,7 @@ int ExternalSequence::updateAdcPhaseModulation(const std::vector<double>& positi
             dPhaseDueToFreqAdd += dPhaseDecDueToFreqAdd;     // increment the phase counter for the next sample
             dPhaseDueToFreqAdd -= floor(dPhaseDueToFreqAdd); // wrap to
 
-            float newPhase = phaseModulated[k] + (float) deltaPhase;
+            float newPhase = phaseModulated[k] - (float) deltaPhase; // MZ: + or - ? RF seems to require -
 			// Wrap to [0,1) and store in the modulated phase array
             phaseModulated[k] = newPhase - floor(newPhase);
         }
@@ -3222,7 +3253,7 @@ void LabelStateAndBookkeeping::updateLabelValues(SeqBlock* pBlock)
                 m_currLabelValueStorage.flag.bValUsed[Tmp_labelset[id].flagVal.first]
                     = true; // only mark as used if non-zero
             m_currLabelValueStorage.flag.bValUpdated[Tmp_labelset[id].flagVal.first] = true;
-            if (Tmp_labelset[id].flagVal.first <= LAST_ADC_RELEVANT_FLAG)
+            if (Tmp_labelset[id].numVal.first <= LAST_ADC_RELEVANT_FLAG)
                 m_bAdcLabelsInUse = true;
             else
                 m_bNonAdcLabelsInUse = true;
